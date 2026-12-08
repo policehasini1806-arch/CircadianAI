@@ -165,118 +165,9 @@ Multi-task loss with per-task weights:
 
 ## 🚀 Getting Started
 
-### Option A — Run locally (recommended)
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/your-username/circadianai.git
-cd circadianai
-
-# 2. Serve with any static file server — do NOT open via file://
-python -m http.server 8080
-
-# 3. Open in browser
-# http://localhost:8080/login.html
-```
-
-> **Important:** The ONNX runtime and Supabase SDK require HTTP, not `file://`. Always use a local server.
-
-### Option B — GitHub Pages
-
-Push to a GitHub repo, enable Pages from the `main` branch, and the app is live immediately. No build step required — it's all static HTML/CSS/JS.
-
----
-
 ## 🗄 Supabase Setup (Required for Auth + History)
 
 The app uses Supabase for user authentication and saving session history. Without this step, the app still works for single-use analysis via `sessionStorage`, but results won't be saved.
-
-### 1. Create a Supabase project
-
-Go to [supabase.com](https://supabase.com) → New Project. Note your **Project URL** and **anon public key**.
-
-### 2. Update credentials in all four HTML files
-
-Search for `SUPABASE_URL` and `SUPABASE_KEY` in `login.html`, `index.html`, `questionnaire.html`, and `results.html` and replace with your project values:
-
-```javascript
-const SUPABASE_URL = 'https://your-project-ref.supabase.co';
-const SUPABASE_KEY = 'your-anon-public-key';
-```
-
-### 3. Run the database migration
-
-In your Supabase dashboard → **SQL Editor**, paste and run:
-
-```sql
--- Create the sessions table
-CREATE TABLE public.sleep_sessions (
-  id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id                  UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
-  is_draft                 BOOLEAN NOT NULL DEFAULT false,
-
-  -- Clinical scores
-  isi_score                INTEGER,
-  phq_score                INTEGER,
-  gad_score                INTEGER,
-  meq_score                INTEGER,
-
-  -- Core predictions
-  predicted_sleep_hrs      NUMERIC(5,2),
-  sleep_duration_label     TEXT,
-  recommended_sleep_hrs    NUMERIC(5,2),
-  insomnia_probability     NUMERIC(8,4),
-  insomnia_risk_level      TEXT,
-  circadian_bedtime_est    NUMERIC(5,2),
-
-  -- 7-day trends
-  avg_sleep_duration_hrs   NUMERIC(5,2),
-  avg_sleep_efficiency_pct NUMERIC(5,1),
-  avg_hrv_rmssd_ms         NUMERIC(6,1),
-  duration_7day            TEXT,
-  efficiency_7day          TEXT,
-  hrv_7day                 TEXT,
-
-  -- Insights
-  insights                 TEXT,
-  recommendations          TEXT,
-
-  -- v3 event context
-  event_type               TEXT,
-  tz_shift_hrs             NUMERIC(5,2),
-  recovery_days_predicted  NUMERIC(5,1),
-  adaptation_strategy      TEXT,
-  adaptation_strategy_id   INTEGER,
-  insomnia_trajectory      TEXT
-);
-
--- Enable Row Level Security
-ALTER TABLE public.sleep_sessions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users can view own sessions"   ON public.sleep_sessions FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own sessions" ON public.sleep_sessions FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own sessions" ON public.sleep_sessions FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own sessions" ON public.sleep_sessions FOR DELETE USING (auth.uid() = user_id);
-
--- Indexes
-CREATE INDEX idx_sleep_sessions_user_id    ON public.sleep_sessions (user_id);
-CREATE INDEX idx_sleep_sessions_created_at ON public.sleep_sessions (created_at DESC);
-```
-
-### 4. Configure Auth settings
-
-In Supabase → **Authentication → URL Configuration**:
-
-- Set **Site URL** to your deployment URL (e.g. `http://localhost:8080` or `https://your-username.github.io/circadianai`)
-- Add the same URL to **Redirect URLs**
-- Under **Email** provider → disable **Confirm email** for easier local testing
-
----
-
-## 🐍 Python Backend (Optional — Training & Inference)
-
-The Python files are for training the model and running server-side inference. They are not required to run the web app.
 
 ### Install dependencies
 
@@ -290,15 +181,11 @@ pip install -r requirements.txt
 python train_tcn_model.py
 ```
 
-Outputs: `tcn_model.pth` (full checkpoint) and `tcn_edge.pt` (TorchScript edge model).
-
 ### Export to ONNX
 
 ```bash
 python export_onnx.py
 ```
-
-Outputs: `circadian_edge.onnx` and `circadian_edge_meta.json`. Place both files in the same directory as the HTML files.
 
 ### Run a quick inference test
 
